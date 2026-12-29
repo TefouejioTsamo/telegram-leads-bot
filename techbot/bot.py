@@ -6,6 +6,7 @@ import sqlite3
 
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN = int(os.getenv("ADMIN"))
 bot = telebot.TeleBot(BOT_TOKEN)
 
 def create_table():
@@ -66,11 +67,20 @@ def save_lead(message, client_name, project_details):
     t.commit()
     t.close()
     bot.send_message(message.chat.id, "✅*Thank you! your request has been saved*.\n your project will be review and you will be notify", parse_mode="Markdown")
-
-
+    # Instant notification sent ONLY to you!
+    admin_alert = (
+        "🚨 *NEW FREELANCE LEAD!* 🚨\n\n"
+        f"👤 *Name:* {client_name} (@{user_name})\n"
+        f"📝 *Project:* {project_details}\n"
+        f"💰 *Budget:* {budget}"
+    )
+    bot.send_message(ADMIN, admin_alert, parse_mode="Markdown")
 
 @bot.message_handler(func=lambda message: message.text == "👮‍♂️ Administrator")
 def view_info(message):
+    if message.from_user.id != ADMIN:
+        bot.reply_to(message,"⛔Access denied. Admin only")
+        return
     conn = sqlite3.connect("leads.db")
     c = conn.cursor()
     c.execute("SELECT * FROM administrators")
